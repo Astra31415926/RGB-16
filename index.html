@@ -1,689 +1,617 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>RGB-11: SCI Multi-Layer QR Encoder | Spectral Art Tool</title>
-    <meta name="description" content="Encode 3 QR codes in 1 image. Spectral separation via SCI Model by Mikhail Kashkarov.">
-    <meta name="keywords" content="qr rgb, spectral qr, sci encoder, Mikhail Kashkarov, science art">
-    <meta property="og:title" content="RGB-11 QR Encoder">
-    <meta property="og:description" content="3 QR in 1 image! Based on SCI Universal Model.">
-    <meta property="og:image" content="screenshot.png">
-    <link rel="canonical" href="https://astra31415926.github.io/RGB-11/">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <title>COLQR.G.B LAB</title>
+    <!-- Библиотеки -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --r-color: #FF004D;
-            --g-color: #00FF41;
-            --b-color: #0088FF;
-            --bg-color: #050505;
+            --bg: #050507; --panel: #0c0c12; --accent: #00ff9d;
+            --r: #ff3e3e; --g: #00ff9d; --b: #0077ff; --text: #f0f0f0;
+            --btn-h: 70px; --font-main: 18px;
         }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            background: var(--bg-color);
-            color: #fff;
-            font-family: 'Inter', system-ui, sans-serif;
-            overflow-x: hidden;
-            transition: background 0.5s;
+            margin: 0; background: var(--bg); color: var(--text);
+            font-family: 'Space Grotesk', sans-serif; font-size: var(--font-main);
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; overflow-x: hidden;
         }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
-        textarea {
-            background: rgba(20, 20, 20, 0.8);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: #fff;
-            font-family: 'Inter', sans-serif;
-            resize: none;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            backdrop-filter: blur(10px);
+        
+        /* Header & Nav */
+        header { width: 100%; padding: 20px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 50; }
+        .logo { font-size: 28px; font-weight: 700; letter-spacing: 2px; cursor: default; display: flex; gap: 2px; }
+        .logo span { transition: text-shadow 0.3s; }
+        
+        .menu-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 10px; }
+        .menu-btn svg { width: 32px; height: 32px; }
+        
+        .menu-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 100;
+            transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex; flex-direction: column; padding: 60px 30px 30px; gap: 30px;
         }
-        textarea:focus {
-            outline: none;
-            border-color: rgba(255,255,255,0.4);
-            background: rgba(30, 30, 30, 0.9);
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        .menu-overlay.open { transform: translateX(0); }
+        .menu-close { align-self: flex-end; background: none; border: none; color: #fff; cursor: pointer; margin-bottom: 20px; }
+        .menu-close svg { width: 40px; height: 40px; }
+        .menu-item { font-size: 24px; color: #888; cursor: pointer; border-bottom: 1px solid #222; padding-bottom: 15px; }
+        .menu-item:hover { color: #fff; }
+        
+        .lang-switcher { display: flex; gap: 10px; margin-top: auto; }
+        .lang-btn {
+            padding: 12px 24px; font-family: inherit; font-weight: 700; font-size: 16px;
+            background: transparent; border: 1px solid #333; color: #888; cursor: pointer; border-radius: 4px;
         }
-        .logo-q { color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.8); }
-        .logo-r { color: var(--r-color); text-shadow: 0 0 15px var(--r-color); }
-        .logo-g { color: var(--g-color); text-shadow: 0 0 15px var(--g-color); }
-        .logo-b { color: var(--b-color); text-shadow: 0 0 15px var(--b-color); }
-        .scan-line {
-            position: absolute; left: 0; right: 0; height: 2px;
-            background: linear-gradient(90deg, transparent, var(--g-color), transparent);
-            box-shadow: 0 0 15px var(--g-color);
-            top: 0; z-index: 20;
-            opacity: 0;
-            display: none;
+        .lang-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,255,157,0.1); }
+
+        /* Viewport */
+        .viewport-container {
+            position: relative; width: 90vw; height: 90vw; max-width: 500px; max-height: 500px;
+            border: 2px solid #1a1a25; background: #000; overflow: hidden;
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.05); margin-top: 10px;
         }
-        .scan-active .scan-line {
-            display: block;
-            opacity: 1;
-            animation: scanMove 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        .viewport-container.analyzing {
+            width: 60vw; height: 60vw; max-width: 300px; max-height: 300px; 
+            border-color: var(--accent); box-shadow: 0 0 50px rgba(0, 255, 157, 0.3); margin-bottom: 30px;
         }
-        @keyframes scanMove {
+        video, #freezeCanvas { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+        
+        .laser-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 6px;
+            background: #fff; box-shadow: 0 0 20px 5px var(--g), 0 0 60px 10px var(--g);
+            display: none; z-index: 10; opacity: 0;
+        }
+        .flash-overlay {
+            position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 20;
+        }
+
+        /* Results Stack */
+        .results-stack { width: 90%; max-width: 500px; display: flex; flex-direction: column; gap: 15px; margin: 25px 0; }
+        .channel-row {
+            background: var(--panel); border: 1px solid #1a1a25; padding: 15px; border-radius: 8px;
+            display: flex; flex-direction: column; gap: 8px; transition: 0.3s;
+        }
+        .channel-row.active { border-color: var(--clr); background: rgba(255,255,255,0.03); }
+        .channel-header { display: flex; justify-content: space-between; align-items: center; }
+        .channel-label { font-size: 14px; font-weight: 700; text-transform: uppercase; color: #444; }
+        .channel-row.active .channel-label { color: var(--clr); }
+        
+        .channel-input {
+            width: 100%; background: transparent; border: none; color: #666; resize: none;
+            font-family: 'Space Grotesk', monospace; font-size: 16px; outline: none; min-height: 24px;
+        }
+        .channel-row.active .channel-input { color: #fff; }
+        .channel-input::placeholder { color: #333; }
+        
+        .channel-actions { display: flex; gap: 10px; align-items: center; }
+        .retry-btn, .open-url-btn {
+            font-size: 12px; background: none; border: 1px solid #333; color: #666;
+            padding: 4px 10px; border-radius: 4px; cursor: pointer; display: none; font-family: inherit;
+        }
+        .channel-row.scanned .retry-btn { display: block; }
+        .channel-row.has-url .open-url-btn { display: block; color: var(--b); border-color: var(--b); }
+        .retry-btn:hover { border-color: var(--clr); color: var(--clr); }
+
+        /* Buttons */
+        .btn-grid { width: 90%; max-width: 500px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding-bottom: 60px; }
+        .btn {
+            height: var(--btn-h); background: #111; border: 1px solid #222; color: #fff;
+            font-family: inherit; font-weight: 600; cursor: pointer; border-radius: 8px;
+            font-size: 16px; transition: 0.2s; display: flex; justify-content: center; align-items: center;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-upload { border-color: #333; }
+        .btn-generate { background: var(--accent); color: #000; border: none; font-weight: 800; }
+        .btn-reset { grid-column: span 2; background: #1a0000; border: 2px solid #ff3e3e; color: #ff3e3e; font-weight: 800; font-size: 18px; height: 80px; }
+
+        @keyframes laserSweep {
             0% { top: 0%; opacity: 1; }
             90% { opacity: 1; }
             100% { top: 100%; opacity: 0; }
         }
-        @keyframes flash {
-            0% { opacity: 0; }
-            20% { opacity: 0.9; }
-            100% { opacity: 0; }
-        }
-        .flash-anim { animation: flash 0.4s ease-out; }
-        .indicator {
-            width: 10px; height: 10px; border-radius: 50%;
-            background: #222;
-            transition: all 0.3s;
-        }
-        .active-r { background: var(--r-color); box-shadow: 0 0 12px var(--r-color); }
-        .active-g { background: var(--g-color); box-shadow: 0 0 12px var(--g-color); }
-        .active-b { background: var(--b-color); box-shadow: 0 0 12px var(--b-color); }
-        .dropdown-menu {
-            transform: translateY(-10px); opacity: 0; visibility: hidden;
-            transition: all 0.2s ease;
-        }
-        .dropdown-menu.show { transform: translateY(0); opacity: 1; visibility: visible; }
-        .modal-overlay {
-            opacity: 0; visibility: hidden; transition: all 0.3s ease;
-            background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
-        }
-        .modal-overlay.show { opacity: 1; visibility: visible; }
-        .modal-content { transform: scale(0.95); transition: transform 0.3s ease; }
-        .modal-overlay.show .modal-content { transform: scale(1); }
-        .viewfinder-corners {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: 15;
-        }
-        .corner {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            border-color: rgba(255,255,255,0.5);
-            transition: all 0.3s;
-        }
-        .tl { top: 0; left: 0; border-top: 3px solid; border-left: 3px solid; border-radius: 8px 0 0 0; }
-        .tr { top: 0; right: 0; border-top: 3px solid; border-right: 3px solid; border-radius: 0 8px 0 0; }
-        .bl { bottom: 0; left: 0; border-bottom: 3px solid; border-left: 3px solid; border-radius: 0 0 0 8px; }
-        .br { bottom: 0; right: 0; border-bottom: 3px solid; border-right: 3px solid; border-radius: 0 0 8px 0; }
-        .targeting .corner { border-color: var(--g-color); box-shadow: 0 0 10px var(--g-color); }
-        .mode-camera .input-section { transform: translateY(100%); opacity: 0; pointer-events: none; }
-        .mode-camera .central-block { height: 70vh; }
-        .input-section { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .central-block { transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .btn-action {
-            background: linear-gradient(145deg, #222, #1a1a1a);
-            box-shadow: 5px 5px 15px #0a0a0a, -5px -5px 15px #1f1f1f;
-            transition: all 0.2s;
-        }
-        .btn-action:active { transform: scale(0.96); box-shadow: inset 2px 2px 5px #000; }
-        .social-link { opacity: 0.5; transition: opacity 0.3s; }
-        .social-link:hover { opacity: 1; }
     </style>
 </head>
-<body class="flex flex-col min-h-screen p-4 pb-6">
-    <header class="flex items-center justify-between mb-4 relative z-50">
-        <div class="flex items-center gap-3">
-            <canvas id="mini-qr" width="32" height="32" class="rounded-lg bg-zinc-900/50 border border-white/10"></canvas>
-            <div class="flex flex-col">
-                <h1 class="text-2xl font-black tracking-tighter flex gap-0.5">
-                    <span class="logo-q">Q</span><span class="logo-r">R</span><span class="logo-g">G</span><span class="logo-b">B</span>
-                </h1>
-                <span class="text-[8px] text-zinc-500 font-mono tracking-widest uppercase">SCI Engine by M.Kashkarov</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-2">
-            <button id="menu-btn" class="w-10 h-10 flex items-center justify-center text-white text-xl active:scale-90 transition-transform">☰</button>
-        </div>
-        <div id="dropdown" class="dropdown-menu absolute top-full right-0 mt-2 w-56 bg-zinc-900/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl z-50 overflow-hidden">
-            <div class="flex border-b border-white/10 p-1 bg-zinc-800/50">
-                <button onclick="setLanguage('uk')" class="flex-1 py-2 text-[10px] font-bold text-zinc-400 hover:text-white transition-colors border-r border-white/5">🇺🇦 UK</button>
-                <button onclick="setLanguage('en')" class="flex-1 py-2 text-[10px] font-bold text-zinc-400 hover:text-white transition-colors">🇬🇧 EN</button>
-            </div>
-            <div class="py-0">
-                <a href="#" onclick="openModal('usage')" class="block px-4 py-3.5 text-xs text-zinc-300 hover:bg-zinc-800 border-b border-white/5" data-i18n="menu_usage">Як користуватися</a>
-                <a href="#" onclick="openModal('tech')" class="block px-4 py-3.5 text-xs text-zinc-300 hover:bg-zinc-800 border-b border-white/5" data-i18n="menu_tech">Технологія</a>
-                <a href="#" onclick="downloadVCard()" class="block px-4 py-3.5 text-xs text-blue-400 hover:bg-zinc-800 border-b border-white/5" data-i18n="menu_contact">Скачати vCard</a>
-                <button onclick="globalReset()" class="w-full text-left px-4 py-3.5 text-xs text-red-400 hover:bg-zinc-800 font-bold uppercase tracking-wide" data-i18n="menu_reset">Reset</button>
-            </div>
-        </div>
-    </header>
+<body>
 
-    <div class="input-section space-y-2 mb-4 px-1">
-        <div class="relative">
-            <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-600 rounded-full"></div>
-            <textarea id="r-text" class="w-full p-3 pl-4 rounded-xl outline-none h-12 text-sm font-medium" placeholder="RED CHANNEL"></textarea>
+<header>
+    <div class="logo">
+        <span style="color:var(--r)">C</span><span style="color:var(--g)">O</span><span style="color:var(--b)">L</span><span style="color:var(--r)">Q</span><span style="color:var(--g)">R</span><span style="color:var(--g)">.</span><span style="color:var(--g)">G</span><span style="color:var(--b)">.</span><span style="color:var(--b)">B</span>
+        <span style="color:var(--b); margin-left:5px">L</span><span style="color:var(--r)">A</span><span style="color:var(--b)">B</span>
+    </div>
+    <button class="menu-btn" onclick="toggleMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+    </button>
+</header>
+
+<div class="menu-overlay" id="menuOverlay">
+    <button class="menu-close" onclick="toggleMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="menu-item" onclick="alert('Автор: AI Assistant')">Автор</div>
+    <div class="menu-item" onclick="alert('Наведіть камеру на QR. Система автоматично розділить його на RGB канали.')">Інструкція</div>
+    <div class="menu-item" onclick="alert('github.com/example')">Контакти</div>
+    <div class="lang-switcher">
+        <button class="lang-btn active" id="btnUa" onclick="setLang('ua')">UA</button>
+        <button class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
+    </div>
+</div>
+
+<div class="viewport-container" id="viewPort">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="freezeCanvas" style="display:none"></canvas>
+    <div class="laser-line" id="laser"></div>
+    <div class="flash-overlay" id="flash"></div>
+</div>
+
+<div class="results-stack">
+    <div class="channel-row" id="row-0" style="--clr: var(--r)">
+        <div class="channel-header">
+            <div class="channel-label" data-i18n="ch_r">Червоний канал</div>
         </div>
-        <div class="relative">
-            <div class="absolute left-0 top-0 bottom-0 w-1 bg-green-600 rounded-full"></div>
-            <textarea id="g-text" class="w-full p-3 pl-4 rounded-xl outline-none h-12 text-sm font-medium" placeholder="GREEN CHANNEL"></textarea>
-        </div>
-        <div class="relative">
-            <div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-600 rounded-full"></div>
-            <textarea id="b-text" class="w-full p-3 pl-4 rounded-xl outline-none h-12 text-sm font-medium" placeholder="BLUE (PRIORITY)"></textarea>
+        <textarea class="channel-input" id="txt-0" rows="1" placeholder=" "></textarea>
+        <div class="channel-actions">
+            <button class="retry-btn" data-i18n="retry" onclick="retryChannel(0)">Спробувати знову</button>
+            <button class="open-url-btn" onclick="openUrl(0)">↗ URL</button>
         </div>
     </div>
-
-    <div class="central-block flex-1 flex flex-col items-center justify-center relative">
-        <div id="central-container" class="relative w-full max-w-xs aspect-square bg-zinc-950 rounded-3xl p-4 border border-white/5 shadow-2xl overflow-hidden">
-            <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 20% 20%, #FF004D 0%, transparent 40%), radial-gradient(circle at 80% 80%, #0088FF 0%, transparent 40%);"></div>
-            <canvas id="qr-main" width="512" height="512" class="w-full h-full transition-all duration-500 relative z-10"></canvas>
-            <video id="video" class="absolute inset-0 w-full h-full object-cover hidden z-10" playsinline></video>
-            <canvas id="freeze-frame" class="absolute inset-0 w-full h-full object-cover hidden z-12"></canvas>
-            <div class="viewfinder-corners hidden" id="viewfinder-ui">
-                <div class="corner tl"></div><div class="corner tr"></div>
-                <div class="corner bl"></div><div class="corner br"></div>
-            </div>
-            <div class="scan-line"></div>
-            <div id="flash-layer" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-50"></div>
+    <div class="channel-row" id="row-1" style="--clr: var(--g)">
+        <div class="channel-header">
+            <div class="channel-label" data-i18n="ch_g">Зелений канал</div>
         </div>
-        <div id="result-indicators" class="w-full max-w-xs mt-4 space-y-1.5 opacity-0 transition-opacity duration-500">
-            <div id="res-r" class="p-2.5 bg-zinc-900/60 rounded-xl flex items-center gap-3 border border-white/5 backdrop-blur-sm">
-                <div class="indicator"></div>
-                <span class="text-[10px] text-zinc-500 uppercase tracking-tighter font-mono flex-1 truncate">R: —</span>
-            </div>
-            <div id="res-g" class="p-2.5 bg-zinc-900/60 rounded-xl flex items-center gap-3 border border-white/5 backdrop-blur-sm">
-                <div class="indicator"></div>
-                <span class="text-[10px] text-zinc-500 uppercase tracking-tighter font-mono flex-1 truncate">G: —</span>
-            </div>
-            <div id="res-b" class="p-2.5 bg-zinc-900/60 rounded-xl flex items-center gap-3 border border-blue-500/20 backdrop-blur-sm">
-                <div class="indicator"></div>
-                <span class="text-[10px] text-zinc-400 uppercase tracking-tighter font-mono flex-1 truncate">B: —</span>
-            </div>
+        <textarea class="channel-input" id="txt-1" rows="1" placeholder=" "></textarea>
+        <div class="channel-actions">
+            <button class="retry-btn" data-i18n="retry" onclick="retryChannel(1)">Спробувати знову</button>
+            <button class="open-url-btn" onclick="openUrl(1)">↗ URL</button>
         </div>
     </div>
-
-    <div class="mt-6 space-y-4">
-        <button id="save-btn" onclick="saveQR()" class="w-full py-4 bg-white text-black font-bold rounded-2xl hidden active:scale-95 text-sm tracking-widest uppercase shadow-lg shadow-white/20" data-i18n="btn_save">Save Result</button>
-        <div class="grid grid-cols-2 gap-3">
-            <button onclick="startCamera()" class="py-3.5 bg-zinc-900 text-white font-semibold rounded-2xl border border-white/10 active:scale-95 text-xs uppercase tracking-wider flex items-center justify-center gap-2" data-i18n="btn_camera">
-                <span>Камера</span>
-            </button>
-            <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFile(event)">
-            <button onclick="triggerFileInput()" class="py-3.5 bg-zinc-900 text-white font-semibold rounded-2xl border border-white/10 active:scale-95 text-xs uppercase tracking-wider flex items-center justify-center gap-2" data-i18n="btn_gallery">
-                <span>Галерея</span>
-            </button>
+    <div class="channel-row" id="row-2" style="--clr: var(--b)">
+        <div class="channel-header">
+            <div class="channel-label" data-i18n="ch_b">Синій канал</div>
+        </div>
+        <textarea class="channel-input" id="txt-2" rows="1" placeholder=" "></textarea>
+        <div class="channel-actions">
+            <button class="retry-btn" data-i18n="retry" onclick="retryChannel(2)">Спробувати знову</button>
+            <button class="open-url-btn" onclick="openUrl(2)">↗ URL</button>
         </div>
     </div>
+</div>
 
-    <footer class="mt-8 border-t border-white/5 pt-6 pb-4 text-center">
-        <p class="text-[10px] text-zinc-500 font-bold tracking-widest uppercase mb-4">Mykhailo Kashkarov | Science-Art Researcher</p>
-        <div class="flex justify-center gap-6 mb-6">
-            <a href="https://www.youtube.com/@Michael-RGB-ART" class="social-link">YT</a>
-            <a href="https://www.instagram.com/mixailkashkarov/" class="social-link">IG</a>
-            <a href="https://x.com/MihailKashkarov" class="social-link">X</a>
-            <a href="https://medium.com/@Bakminsterfuler" class="social-link">M</a>
-            <a href="https://zenodo.org/records/18895764" class="social-link text-blue-400">Zenodo</a>
-        </div>
-        <p class="text-[8px] text-zinc-600">© 2026 SCI Universal Model. All Rights Reserved.</p>
-    </footer>
+<div class="btn-grid">
+    <button class="btn btn-upload" data-i18n="upload" onclick="document.getElementById('fileInput').click()">Завантажити фото</button>
+    <button class="btn" data-i18n="cam_btn" onclick="startCamera()" id="camToggleBtn">Увімкнути камеру</button>
+    <button class="btn btn-generate" data-i18n="generate" onclick="generateColorQR()">Згенерувати колірний QR</button>
+    <button class="btn btn-reset" data-i18n="reset" onclick="resetAll()">СКИНУТИ ВСЕ (RESET)</button>
+</div>
 
-    <div id="modal-overlay" class="modal-overlay fixed inset-0 z-[200] flex items-center justify-center p-6">
-        <div class="modal-content w-full max-w-md bg-zinc-900/95 border border-white/10 rounded-3xl p-6 shadow-2xl relative max-h-[80vh] overflow-y-auto backdrop-blur-xl">
-            <button onclick="closeModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white text-xs font-bold border border-white/10 px-3 py-1 rounded-lg hover:bg-zinc-800 transition-colors" data-i18n="btn_close">CLOSE</button>
-            <h2 id="modal-title" class="text-lg font-bold mb-4"></h2>
-            <div id="modal-body" class="text-sm text-zinc-300 space-y-4 leading-relaxed"></div>
-        </div>
-    </div>
+<input type="file" id="fileInput" style="display:none" accept="image/*">
 
 <script>
-    // ================================================
-    // RGB-11 Improved Scanner by Grok (xAI)
-    // Покращена зчитуваність: адаптивний Bradley + Channel Gating + Frame Skipping
-    // ================================================
-
-    const translations = {
-        uk: {
-            menu_usage: "Як користуватися",
-            menu_tech: "Технологія",
-            menu_reset: "Скинути все",
-            menu_contact: "Скачати vCard",
-            btn_save: "Зберегти PNG",
-            btn_camera: "Камера",
-            btn_gallery: "Галерея",
-            btn_close: "ЗАКРИТИ",
-            ph_r: "RED CHANNEL",
-            ph_g: "GREEN CHANNEL",
-            ph_b: "BLUE CHANNEL",
-            res_fail: "[!] Помилка"
+    // --- ЛОКАЛИЗАЦИЯ ---
+    let currentLang = 'ua';
+    const i18n = {
+        ua: {
+            ch_r: 'Червоний канал', ch_g: 'Зелений канал', ch_b: 'Синій канал',
+            retry: 'Спробувати знову', upload: 'Завантажити фото',
+            cam_btn: 'Увімкнути камеру', generate: 'Згенерувати колірний QR',
+            reset: 'СКИНУТИ ВСЕ (RESET)', placeholder: ' ', 
+            failed: 'Не вдалося прочитати — спробувати ще'
         },
         en: {
-            menu_usage: "How to use", 
-            menu_tech: "SCI Technology", 
-            menu_reset: "Reset All", 
-            menu_contact: "Download vCard",
-            btn_save: "Save PNG", 
-            btn_camera: "Camera", 
-            btn_gallery: "Gallery", 
-            btn_close: "CLOSE",
-            ph_r: "RED CHANNEL", 
-            ph_g: "GREEN CHANNEL", 
-            ph_b: "BLUE CHANNEL",
-            res_fail: "[!] Failed"
+            ch_r: 'Red Channel', ch_g: 'Green Channel', ch_b: 'Blue Channel',
+            retry: 'Try again', upload: 'Upload photo',
+            cam_btn: 'Start camera', generate: 'Generate Color QR',
+            reset: 'RESET EVERYTHING', placeholder: ' ', 
+            failed: 'Failed to read — try again'
         }
     };
 
-    const els = {
-        r: document.getElementById('r-text'), 
-        g: document.getElementById('g-text'), 
-        b: document.getElementById('b-text'),
-        main: document.getElementById('qr-main'), 
-        mini: document.getElementById('mini-qr'),
-        video: document.getElementById('video'), 
-        freeze: document.getElementById('freeze-frame'),
-        centralContainer: document.getElementById('central-container'), 
-        flash: document.getElementById('flash-layer'),
-        resultIndicators: document.getElementById('result-indicators'),
-        resR: document.getElementById('res-r'), 
-        resG: document.getElementById('res-g'), 
-        resB: document.getElementById('res-b'),
-        viewfinder: document.getElementById('viewfinder-ui'),
-        dropdown: document.getElementById('dropdown')
-    };
-
-    let currentLang = 'uk';
-    let scanning = false;
-    let results = { r: null, g: null, b: null };
-    let analysisReady = false;
-
-    // Адаптивний стан для кожного каналу
-    let channelStates = {
-        r: { failStreak: 0, t: 15, s: 8 },
-        g: { failStreak: 0, t: 15, s: 8 },
-        b: { failStreak: 0, t: 15, s: 8 }
-    };
-
-    let currentChannelIndex = 0;
-    let frameCounter = 0;
-    let processEveryNthFrame = 2;
-
-    let offscreenCanvas = null;
-    let offscreenCtx = null;
-
-    function initOffscreenCanvas() {
-        if (!offscreenCanvas) {
-            offscreenCanvas = document.createElement('canvas');
-            offscreenCanvas.width = 480;
-            offscreenCanvas.height = 480;
-            offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+    function setLang(lang) {
+        currentLang = lang;
+        document.getElementById('btnUa').classList.toggle('active', lang === 'ua');
+        document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (i18n[lang][key]) el.innerText = i18n[lang][key];
+        });
+        // Обновляем плейсхолдеры и статус "не удалось прочитать" только если еще не сканировали
+        for(let i=0; i<3; i++) {
+            if(!scannedOnce[i]) document.getElementById(`txt-${i}`).placeholder = ' ';
         }
+        toggleMenu();
     }
 
-    // Покращений адаптивний Bradley (головне покращення)
-    function applyBradley(imgData, chIdx) {
-        const w = imgData.width, h = imgData.height;
-        const input = imgData.data;
-        const gray = new Uint8ClampedArray(w * h);
-
-        const contrast = 1.15;
-        for (let i = 0; i < w * h; i++) {
-            let val = input[i * 4 + chIdx];
-            val = Math.min(255, Math.max(0, Math.floor((val - 128) * contrast + 128)));
-            gray[i] = val;
-        }
-
-        const state = channelStates[['r','g','b'][chIdx]];
-        let s = state.s;
-        let t = state.t / 100;
-
-        const intImg = new Int32Array(w * h);
-        const sHalf = Math.floor(s / 2);
-
-        for (let y = 0; y < h; y++) {
-            let sum = 0;
-            for (let x = 0; x < w; x++) {
-                sum += gray[y * w + x];
-                intImg[y * w + x] = (y > 0 ? intImg[(y - 1) * w + x] : 0) + sum;
-            }
-        }
-
-        const output = new Uint8ClampedArray(w * h);
-
-        for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-                const x1 = Math.max(0, x - sHalf);
-                const x2 = Math.min(w - 1, x + sHalf);
-                const y1 = Math.max(0, y - sHalf);
-                const y2 = Math.min(h - 1, y + sHalf);
-
-                const count = (x2 - x1 + 1) * (y2 - y1 + 1);
-                const sum = intImg[y2 * w + x2] - 
-                           (y1 > 0 ? intImg[(y1 - 1) * w + x2] : 0) - 
-                           (x1 > 0 ? intImg[y2 * w + (x1 - 1)] : 0) + 
-                           (x1 > 0 && y1 > 0 ? intImg[(y1 - 1) * w + (x1 - 1)] : 0);
-
-                const mean = sum / count;
-                const val = gray[y * w + x];
-                output[y * w + x] = (val < mean * (1 - t)) ? 0 : 255;
-            }
-        }
-        return output;
+    function toggleMenu() {
+        document.getElementById('menuOverlay').classList.toggle('open');
     }
 
-    function processImageData(imageData, isFileScan) {
-        const channels = ['r', 'g', 'b'];
-        let foundThisFrame = 0;
+    // --- СОСТОЯНИЕ ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const video = document.getElementById('video');
+    const viewPort = document.getElementById('viewPort');
+    const laser = document.getElementById('laser');
+    const flash = document.getElementById('flash');
+    const freezeCanvas = document.getElementById('freezeCanvas');
+    const freezeCtx = freezeCanvas.getContext('2d');
+    
+    let isScanning = false;
+    let cameraActive = false;
+    let channelResults = [null, null, null];
+    let scannedOnce = [false, false, false]; // Для логики подсказок
+    let retryTarget = -1; // -1 = сканировать все, 0-2 = сканировать конкретный
+    let lastTickTime = 0;
+    const FPS_LIMIT = 1000 / 8; // Ограничение до 8 FPS для спасения батареи
 
-        for (let attempt = 0; attempt < 3; attempt++) {
-            const chIdx = currentChannelIndex % 3;
-            const ch = channels[chIdx];
-
-            if (results[ch]) {
-                currentChannelIndex++;
-                continue;
-            }
-
-            const binary = applyBradley(imageData, chIdx);
-            const code = jsQR(binary, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
-
-            if (code && code.data && code.data.trim()) {
-                results[ch] = code.data;
-                foundThisFrame++;
-                channelStates[ch].failStreak = 0;
-                channelStates[ch].t = 15;
-            } else {
-                channelStates[ch].failStreak++;
-                if (channelStates[ch].failStreak > 5) {
-                    channelStates[ch].t = Math.min(30, channelStates[ch].t + 3);
-                }
-                if (channelStates[ch].failStreak > 12) {
-                    channelStates[ch].s = Math.max(6, Math.min(16, channelStates[ch].s + (Math.random() > 0.5 ? 1 : -1)));
-                    channelStates[ch].failStreak = 6;
-                }
-            }
-
-            currentChannelIndex++;
-            break; // обробляємо лише один канал за кадр
-        }
-
-        if (!isFileScan) {
-            updateVisualFeedback(Object.values(results).filter(Boolean).length);
-        }
-
-        if (results.r && results.g && results.b) {
-            analysisReady = true;
-            if (!isFileScan) triggerCaptureSequence();
-        }
-
-        return foundThisFrame > 0;
+    // --- ЗВУКИ И FX ---
+    function playLaserDeep() {
+        audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 1.8);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.8);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 1.8);
     }
 
-    function scanFrame() {
-        if (!scanning) return;
+    function playSuccessTone() {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    }
 
-        frameCounter++;
-        if (frameCounter % processEveryNthFrame !== 0) {
-            requestAnimationFrame(scanFrame);
+    // --- ЛОГИКА КАМЕРЫ ---
+    function startCamera() {
+        if (cameraActive) {
+            // Если камера уже включена, не делаем ничего
             return;
         }
-
-        if (els.video.readyState === els.video.HAVE_ENOUGH_DATA) {
-            initOffscreenCanvas();
-
-            const vw = els.video.videoWidth;
-            const vh = els.video.videoHeight;
-            const s = Math.min(vw, vh);
-
-            offscreenCtx.drawImage(els.video, (vw - s)/2, (vh - s)/2, s, s, 0, 0, 480, 480);
-
-            if (!analysisReady) {
-                const imgData = offscreenCtx.getImageData(0, 0, 480, 480);
-                processImageData(imgData, false);
-            }
-        }
-
-        const foundCount = Object.values(results).filter(Boolean).length;
-        processEveryNthFrame = foundCount === 0 ? 2 : (foundCount === 1 ? 3 : 4);
-
-        requestAnimationFrame(scanFrame);
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720} } })
+        .then(stream => {
+            video.srcObject = stream;
+            cameraActive = true;
+            video.onloadedmetadata = () => {
+                video.play();
+                resumeScanning();
+                document.getElementById('camToggleBtn').style.opacity = '0.5';
+                document.getElementById('camToggleBtn').style.pointerEvents = 'none';
+            };
+        }).catch(err => alert("Camera error: " + err.message));
     }
 
-    function triggerCaptureSequence() {
-        stopCamera();
-        els.freeze.width = 480; 
-        els.freeze.height = 480;
-        const fctx = els.freeze.getContext('2d');
-        fctx.drawImage(offscreenCanvas || els.video, 0, 0, 480, 480);
-        els.video.classList.add('hidden');
-        els.freeze.classList.remove('hidden');
-        startVisualizationSequence();
+    function resumeScanning() {
+        isScanning = true;
+        video.style.display = 'block';
+        freezeCanvas.style.display = 'none';
+        viewPort.classList.remove('analyzing');
+        laser.style.display = 'none'; laser.style.animation = 'none'; laser.style.opacity = '0';
+        requestAnimationFrame(tick);
     }
 
-    function startVisualizationSequence() {
-        els.centralContainer.classList.add('scan-active');
-        playSuccessSound();
-        setTimeout(() => {
-            els.flash.classList.add('flash-anim');
-            setTimeout(() => {
-                els.flash.classList.remove('flash-anim');
-                els.centralContainer.classList.remove('scan-active');
-                els.viewfinder.classList.remove('targeting');
-                updateResultUI();
-            }, 400);
-        }, 2600);
-    }
-
-    function playSuccessSound() {
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const now = ctx.currentTime;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(200, now);
-            osc.frequency.exponentialRampToValueAtTime(1200, now + 2.5);
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.05, now + 0.5);
-            gain.gain.setValueAtTime(0.05, now + 2.0);
-            gain.gain.linearRampToValueAtTime(0, now + 2.5);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 2.6);
-        } catch(e) {}
-    }
-
-    function updateResultUI() {
-        els.resultIndicators.style.opacity = 1;
-        ['r', 'g', 'b'].forEach(ch => {
-            const el = els['res' + ch.toUpperCase()];
-            const indicator = el.querySelector('.indicator');
-            const text = el.querySelector('span');
-            if (results[ch]) {
-                text.textContent = results[ch].length > 45 ? results[ch].substring(0,42)+'...' : results[ch];
-                indicator.className = 'indicator active-' + ch;
-                els[ch].value = results[ch];
-            } else {
-                el.style.opacity = 0.4;
-                text.textContent = translations[currentLang].res_fail || "[!] Не знайдено";
-            }
-        });
-        generateQR();
-        document.body.classList.remove('mode-camera');
-    }
-
-    async function startCamera() {
-        globalReset();
-        document.body.classList.add('mode-camera');
-        els.viewfinder.classList.remove('hidden');
-        els.resultIndicators.style.opacity = 0.7;
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ 
-                video: { facingMode: "environment", width: { ideal: 1280 } } 
-            });
-            els.video.srcObject = stream;
-            await els.video.play();
-            els.video.classList.remove('hidden');
-            els.main.style.opacity = 0;
-            scanning = true;
-            frameCounter = 0;
-            initOffscreenCanvas();
-            requestAnimationFrame(scanFrame);
-        } catch(e) {
-            alert("Помилка доступу до камери: " + e.message);
-        }
-    }
-
-    function stopCamera() {
-        scanning = false;
-        if (els.video.srcObject) {
-            els.video.srcObject.getTracks().forEach(t => t.stop());
-        }
-    }
-
-    function handleFile(e) {
+    // --- ЗАГРУЗКА ФАЙЛОВ ---
+    document.getElementById('fileInput').addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = function(ev) {
             const img = new Image();
-            img.onload = () => {
-                prepareScannerUI();
-                const s = 1024;
-                const cv = document.createElement('canvas');
-                cv.width = s; cv.height = s;
-                const ctx = cv.getContext('2d');
-                const min = Math.min(img.width, img.height);
-                ctx.drawImage(img, (img.width-min)/2, (img.height-min)/2, min, min, 0, 0, s, s);
-
-                els.freeze.width = 480; 
-                els.freeze.height = 480;
-                els.freeze.getContext('2d').drawImage(cv, 0, 0, 480, 480);
-                els.freeze.classList.remove('hidden');
-                els.video.classList.add('hidden');
-                els.main.style.opacity = 0;
-
-                const imgData = ctx.getImageData(0, 0, s, s);
-                processImageData(imgData, true);
-                startVisualizationSequence();
+            img.onload = function() {
+                // Подготавливаем canvas для анализа
+                freezeCanvas.width = 500; freezeCanvas.height = 500;
+                freezeCtx.drawImage(img, 0, 0, 500, 500);
+                freezeCanvas.style.display = 'block';
+                video.style.display = 'none';
+                viewPort.classList.add('analyzing');
+                
+                // Запускаем анализ загруженного изображения
+                const imgData = freezeCtx.getImageData(0, 0, 500, 500);
+                processImageData(imgData);
             };
             img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
-    }
+        this.value = ''; // сброс для повторной загрузки того же файла
+    });
 
-    function prepareScannerUI() {
-        results = { r: null, g: null, b: null };
-        analysisReady = false;
-        Object.keys(channelStates).forEach(k => {
-            channelStates[k].failStreak = 0;
-            channelStates[k].t = 15;
-            channelStates[k].s = 8;
-        });
-        currentChannelIndex = 0;
-        els.main.style.opacity = 0;
-        els.resultIndicators.style.opacity = 0;
-        els.centralContainer.classList.remove('scan-active');
-    }
+    // --- ГЛАВНЫЙ ЦИКЛ ---
+    function tick(timestamp) {
+        if (!isScanning) return;
+        
+        // Ограничитель FPS
+        if (timestamp - lastTickTime < FPS_LIMIT) {
+            requestAnimationFrame(tick);
+            return;
+        }
+        lastTickTime = timestamp;
 
-    function globalReset() {
-        stopCamera();
-        els.r.value = ""; 
-        els.g.value = ""; 
-        els.b.value = "";
-        results = { r: null, g: null, b: null };
-        analysisReady = false;
-        Object.keys(channelStates).forEach(k => {
-            channelStates[k].failStreak = 0;
-            channelStates[k].t = 15;
-            channelStates[k].s = 8;
-        });
-        currentChannelIndex = 0;
-        generateQR();
-        els.resultIndicators.style.opacity = 0;
-        els.centralContainer.classList.remove('scan-active');
-        els.main.classList.remove('hidden');
-        els.freeze.classList.add('hidden');
-        els.video.classList.add('hidden');
-        els.viewfinder.classList.add('hidden');
-        document.body.classList.remove('mode-camera');
-    }
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            const w = video.videoWidth, h = video.videoHeight;
+            const size = Math.min(w, h);
+            const sx = (w - size) / 2, sy = (h - size) / 2;
 
-    function updateVisualFeedback(count) {
-        if (count > 0) {
-            els.viewfinder.classList.add('targeting');
+            const tmpCvs = document.createElement('canvas');
+            tmpCvs.width = 500; tmpCvs.height = 500;
+            const tmpCtx = tmpCvs.getContext('2d');
+            tmpCtx.drawImage(video, sx, sy, size, size, 0, 0, 500, 500);
+            
+            processImageData(tmpCtx.getImageData(0, 0, 500, 500));
         } else {
-            els.viewfinder.classList.remove('targeting');
+            requestAnimationFrame(tick);
         }
     }
 
-    function setLanguage(l) {
-        currentLang = l;
-        document.querySelectorAll('[data-i18n]').forEach(el => {
-            const key = el.getAttribute('data-i18n');
-            if (translations[l][key]) el.textContent = translations[l][key];
-        });
-        els.r.placeholder = translations[l].ph_r || "RED CHANNEL";
-        els.g.placeholder = translations[l].ph_g || "GREEN CHANNEL";
-        els.b.placeholder = translations[l].ph_b || "BLUE CHANNEL";
+    function processImageData(imgData) {
+        let foundAny = false;
+        let foundResults = {};
+
+        for (let i = 0; i < 3; i++) {
+            // Пропускаем уже найденные или нецелевые каналы при retry
+            if (channelResults[i] !== null) continue;
+            if (retryTarget !== -1 && retryTarget !== i) continue;
+
+            const qr = jsQR(applyBradley(imgData, i), 500, 500);
+            if (qr) {
+                channelResults[i] = qr.data;
+                foundResults[i] = qr.data;
+                foundAny = true;
+            }
+        }
+
+        if (foundAny) {
+            isScanning = false; // Останавливаем цикл
+            triggerCaptureAndFX(foundResults);
+        } else {
+            // Если мы пытались найти конкретный канал (retry) и не нашли - возвращаемся в обычный режим
+            if (retryTarget !== -1) {
+                scannedOnce[retryTarget] = true;
+                updateRowUI(retryTarget, false);
+                retryTarget = -1;
+            }
+            requestAnimationFrame(tick); // Продолжаем сканировать
+        }
     }
 
-    function openModal(t) {
-        // Можна розширити пізніше, зараз просто заглушка
-        alert(translations[currentLang][`m_${t}_title`] || "Інформація");
-    }
+    // --- FX И ТАЙМИНГ ---
+    function triggerCaptureAndFX(results) {
+        // 1. Заморозка кадра
+        if (video.srcObject) {
+            freezeCanvas.width = video.videoWidth;
+            freezeCanvas.height = video.videoHeight;
+            freezeCtx.drawImage(video, 0, 0);
+        }
+        video.style.display = 'none';
+        freezeCanvas.style.display = 'block';
+        viewPort.classList.add('analyzing');
 
-    function closeModal() {
-        document.getElementById('modal-overlay').classList.remove('show');
-    }
+        // 2. Запуск лазера строго синхронно со звуком
+        laser.style.display = 'block';
+        laser.style.opacity = '1';
+        laser.style.animation = 'none';
+        void laser.offsetWidth; // Принудительный reflow для перезапуска анимации
+        laser.style.animation = 'laserSweep 1.8s forwards';
+        playLaserDeep();
 
-    function triggerFileInput() {
-        document.getElementById('file-input').click();
-    }
-
-    function saveQR() {
-        const a = document.createElement('a');
-        a.download = 'RGB11_Result.png';
-        a.href = els.main.toDataURL();
-        a.click();
-    }
-
-    function downloadVCard() {
-        const vcard = `BEGIN:VCARD
-VERSION:3.0
-FN;CHARSET=UTF-8:Mykhailo Kashkarov
-ORG;CHARSET=UTF-8:Science-Art Researcher; SCI Model Creator
-TITLE;CHARSET=UTF-8:Artist & Researcher
-EMAIL;TYPE=WORK:bakminsterfuler@gmail.com
-EMAIL;TYPE=HOME:colqrnament@gmail.com
-URL:https://zenodo.org/records/18895764
-URL:https://github.com/astra31415926
-URL:https://dev.to/astra31415926
-URL:https://www.youtube.com/@Michael-RGB-ART
-NOTE;CHARSET=UTF-8:Creator of SCI Universal Model for Spectral QR Codes
-END:VCARD`;
-        const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Kashkarov_Contact.vcf';
-        document.body.appendChild(a);
-        a.click();
+        // 3. Вспышка и вывод результата ТОЛЬКО после анимации
         setTimeout(() => {
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-        }, 100);
+            flash.style.transition = 'none';
+            flash.style.opacity = '1';
+            
+            setTimeout(() => {
+                flash.style.transition = 'opacity 0.3s ease-out';
+                flash.style.opacity = '0';
+            }, 50);
+
+            playSuccessTone();
+            
+            // Обновляем UI ПОСЛЕ вспышки
+            for (let ch in results) {
+                updateRowUI(parseInt(ch), true);
+            }
+            retryTarget = -1; // Сбрасываем режим retry
+        }, 1850); // 1850мс соответствует 90% анимации лазера (где он еще видим)
     }
 
-    // Ініціалізація
-    [els.r, els.g, els.b].forEach(el => el.addEventListener('input', generateQR));
-    
-    document.getElementById('menu-btn').onclick = (e) => {
-        e.stopPropagation();
-        els.dropdown.classList.toggle('show');
-    };
-    
-    document.onclick = () => els.dropdown.classList.remove('show');
+    function updateRowUI(idx, success) {
+        const row = document.getElementById(`row-${idx}`);
+        const txt = document.getElementById(`txt-${idx}`);
+        scannedOnce[idx] = true;
+        
+        row.classList.add('scanned');
+        
+        if (success) {
+            row.classList.add('active');
+            txt.value = channelResults[idx];
+            autoResizeTextarea(txt);
+            checkForUrl(txt.value, row);
+        } else {
+            row.classList.remove('active');
+            txt.value = '';
+            txt.placeholder = i18n[currentLang].failed;
+        }
+    }
 
-    // Запуск
-    setLanguage('uk');
-    generateQR();
+    // --- ИНТЕРАКТИВНОСТЬ ---
+    function retryChannel(idx) {
+        if (channelResults[idx] !== null) return; // Нельзя перепроверить успешный
+        
+        // Очищаем текущий статус
+        channelResults[idx] = null;
+        scannedOnce[idx] = false;
+        document.getElementById(`txt-${idx}`).value = '';
+        document.getElementById(`txt-${idx}`).placeholder = ' ';
+        document.getElementById(`row-${idx}`).classList.remove('active', 'scanned', 'has-url');
+
+        retryTarget = idx; // Устанавливаем фокус только на этот канал
+        
+        if (cameraActive) {
+            resumeScanning();
+        } else {
+            startCamera(); // Запустит камеру и resumeScanning
+        }
+    }
+
+    function openUrl(idx) {
+        const url = document.getElementById(`txt-${idx}`).value.trim();
+        if (url) window.open(url, '_blank');
+    }
+
+    function checkForUrl(text, rowEl) {
+        const isUrl = /^(https?:\/\/)|(www\.)/i.test(text);
+        rowEl.classList.toggle('has-url', isUrl);
+    }
+
+    function autoResizeTextarea(el) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }
+
+    // Слушаем ввод вручную для сброса состояния "ошибки"
+    document.querySelectorAll('.channel-input').forEach((txt, idx) => {
+        txt.addEventListener('input', function() {
+            // Если пользователь ввел текст сам, считаем это ручным результатом
+            if (this.value.trim() !== '') {
+                channelResults[idx] = this.value;
+                document.getElementById(`row-${idx}`).classList.add('active', 'scanned');
+                checkForUrl(this.value, document.getElementById(`row-${idx}`));
+            } else {
+                channelResults[idx] = null;
+                document.getElementById(`row-${idx}`).classList.remove('active', 'scanned', 'has-url');
+            }
+            autoResizeTextarea(this);
+        });
+    });
+
+    // --- ГЕНЕРАЦИЯ ЦВЕТНОГО QR ---
+    function generateColorQR() {
+        const texts = [
+            document.getElementById('txt-0').value.trim(),
+            document.getElementById('txt-1').value.trim(),
+            document.getElementById('txt-2').value.trim()
+        ];
+
+        if (texts.every(t => !t)) {
+            alert(currentLang === 'ua' ? "Введіть текст хоча б в одне поле" : "Enter text in at least one field");
+            return;
+        }
+
+        // Готовим viewport для показа
+        viewPort.classList.add('analyzing');
+        video.style.display = 'none';
+        freezeCanvas.style.display = 'block';
+        freezeCanvas.width = 500; freezeCanvas.height = 500;
+        const ctx = freezeCtx;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 500, 500);
+
+        const colors = [
+            [255, 0, 0],   // R
+            [0, 255, 0],   // G
+            [0, 0, 255]    // B
+        ];
+
+        let baseModuleCount = 0;
+
+        texts.forEach((text, idx) => {
+            if (!text) return;
+            try {
+                // typeNumber 0 = auto, ErrorCorrectionLevel 'L'
+                const qr = qrcode(0, 'L');
+                qr.addData(text);
+                qr.make();
+
+                const count = qr.getModuleCount();
+                baseModuleCount = count; // Все сгенерированные коды будут выровнены по последнему (обычно одинаковый размер)
+                
+                const cellSize = Math.floor(500 / count);
+                const offset = Math.floor((500 - cellSize * count) / 2);
+
+                ctx.fillStyle = `rgb(${colors[idx].join(',')})`;
+                
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr.isDark(r, c)) {
+                            ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("QR Gen Error (Text too long?):", e);
+                alert("Error generating for channel " + (idx+1) + ". Text might be too long.");
+            }
+        });
+    }
+
+    // --- СБРОС ---
+    function resetAll() {
+        if (video.srcObject) {
+            video.srcObject.getTracks().forEach(t => t.stop());
+            video.srcObject = null;
+        }
+        cameraActive = false;
+        isScanning = false;
+        retryTarget = -1;
+        channelResults = [null, null, null];
+        scannedOnce = [false, false, false];
+
+        video.style.display = 'block';
+        freezeCanvas.style.display = 'none';
+        viewPort.classList.remove('analyzing');
+        laser.style.display = 'none'; laser.style.animation = 'none'; laser.style.opacity = '0';
+        flash.style.opacity = '0';
+
+        for(let i=0; i<3; i++) {
+            const row = document.getElementById(`row-${i}`);
+            const txt = document.getElementById(`txt-${i}`);
+            row.classList.remove('active', 'scanned', 'has-url');
+            txt.value = '';
+            txt.style.height = 'auto';
+            txt.placeholder = ' ';
+        }
+
+        const camBtn = document.getElementById('camToggleBtn');
+        camBtn.style.opacity = '1';
+        camBtn.style.pointerEvents = 'auto';
+    }
+
+    // --- ИНИЦИАЛИЗАЦИЯ ---
+    // Математика Брэдли-Рота (ОСТАВЛЕНА БЕЗ ИЗМЕНЕНИЙ)
+    function applyBradley(sourceData, ch) {
+        const w = 500, h = 500, input = sourceData.data;
+        const output = new Uint8ClampedArray(w * h * 4);
+        const intImg = new Int32Array(w * h);
+        const s = 62, t = 15;
+        for (let y = 0; y < h; y++) {
+            let sum = 0;
+            for (let x = 0; x < w; x++) {
+                sum += input[(y * w + x) * 4 + ch];
+                intImg[y * w + x] = (y > 0 ? intImg[(y - 1) * w + x] : 0) + sum;
+            }
+        }
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const x1 = Math.max(x - s, 0), x2 = Math.min(x + s, w - 1);
+                const y1 = Math.max(y - s, 0), y2 = Math.min(y + s, h - 1);
+                const count = (x2 - x1) * (y2 - y1);
+                const sum = intImg[y2 * w + x2] - intImg[y1 * w + x2] - intImg[y2 * w + x1] + intImg[y1 * w + x1];
+                const val = input[(y * w + x) * 4 + ch];
+                const final = (val * count < sum * (100 - t) / 100) ? 0 : 255;
+                const idx = (y * w + x) * 4;
+                output[idx] = output[idx+1] = output[idx+2] = final; output[idx+3] = 255;
+            }
+        }
+        return output;
+    }
 </script>
 </body>
 </html>
